@@ -1,0 +1,66 @@
+services:
+  mongo:
+    image: mongo:7.0
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  cwmp:
+    image: genieacs-lab:1.2.16
+    restart: unless-stopped
+    command: genieacs-cwmp
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      GENIEACS_MONGODB_CONNECTION_URL: mongodb://mongo:27017/genieacs
+      GENIEACS_UI_JWT_SECRET: ${GENIEACS_UI_JWT_SECRET}
+    ports:
+      - "7547:7547"
+
+  nbi:
+    image: genieacs-lab:1.2.16
+    restart: unless-stopped
+    command: genieacs-nbi
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      GENIEACS_MONGODB_CONNECTION_URL: mongodb://mongo:27017/genieacs
+      GENIEACS_UI_JWT_SECRET: ${GENIEACS_UI_JWT_SECRET}
+    ports:
+      - "7557:7557"
+
+  fs:
+    image: genieacs-lab:1.2.16
+    restart: unless-stopped
+    command: genieacs-fs
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      GENIEACS_MONGODB_CONNECTION_URL: mongodb://mongo:27017/genieacs
+      GENIEACS_UI_JWT_SECRET: ${GENIEACS_UI_JWT_SECRET}
+    ports:
+      - "7567:7567"
+
+  ui:
+    image: genieacs-lab:1.2.16
+    restart: unless-stopped
+    command: genieacs-ui
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      GENIEACS_MONGODB_CONNECTION_URL: mongodb://mongo:27017/genieacs
+      GENIEACS_UI_JWT_SECRET: ${GENIEACS_UI_JWT_SECRET}
+    ports:
+      - "3000:3000"
+
+volumes:
+  mongo_data:
